@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>إدارة OQT - اختبار المعالج الشامل</title>
+
+<style>
+:root {
+    --primary:#2c3e50;
+    --accent:#2980b9;
+    --success:#27ae60;
+    --danger:#c0392b;
+    --hint:#f39c12;
+}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f0f4f8;padding:20px;color:#333}
+.watermark{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-45deg);font-size:15vw;color:rgba(0,0,0,.04);z-index:-1;font-weight:bold}
+.container{max-width:950px;margin:auto;background:#fff;padding:40px;border-radius:20px;box-shadow:0 15px 35px rgba(0,0,0,.1)}
+h1{font-size:38px;color:var(--primary);text-align:center;border-bottom:5px solid var(--accent);padding-bottom:15px}
+.name-box{background:#eef2f3;padding:30px;border-radius:15px;text-align:center;margin-bottom:30px;border:2px dashed var(--accent)}
+.name-box label{display:block;font-size:26px;font-weight:bold;margin-bottom:15px}
+input[type=text]{width:80%;padding:15px;font-size:24px;border:3px solid #ccc;border-radius:10px;text-align:center}
+.question-card{background:#fff;border:3px solid #edf2f7;padding:35px;border-radius:15px;margin-bottom:35px}
+.q-text{font-size:28px;font-weight:bold;color:var(--primary);display:block;margin-bottom:20px}
+.option-item{display:block;font-size:24px;background:#f8fafc;padding:20px;margin:15px 0;border-radius:12px;cursor:pointer;border:2px solid #e2e8f0}
+.option-item:hover{background:#eef2f7;border-color:var(--accent)}
+input[type=radio]{transform:scale(2);margin-left:20px}
+.hint-btn{background:var(--hint);color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:18px;float:left}
+.hint-content{display:none;background:#fff9db;padding:15px;border-right:8px solid var(--hint);margin:15px 0;font-size:22px}
+.explanation-box{display:none;margin-top:25px;padding:25px;border-radius:12px;font-size:22px;font-weight:bold}
+.success-style{background:#d4edda;color:#155724;border:2px solid #c3e6cb;display:block!important}
+.error-style{background:#f8d7da;color:#721c24;border:2px solid #f5c6cb;display:block!important}
+.correct{background:#d4edda!important;border-color:var(--success)!important}
+.wrong{background:#f8d7da!important;border-color:var(--danger)!important}
+.btn-action{background:var(--primary);color:#fff;border:none;padding:25px;width:100%;border-radius:15px;font-size:28px;font-weight:bold;cursor:pointer}
+.footer{text-align:center;margin-top:60px;font-size:24px;font-weight:bold;color:var(--primary);border-top:4px solid #eee;padding-top:20px}
+</style>
+</head>
+
+<body>
+<div class="watermark">OQT</div>
+
+<div class="container">
+<h1>اختبار كفاءة المعالج الشامل</h1>
+
+<div id="loginSection">
+    <div class="name-box">
+        <label>أدخل الاسم الثلاثي (إجباري):</label>
+        <input id="studentName" placeholder="محمد أحمد علي">
+    </div>
+    <button class="btn-action" onclick="startQuiz()">ابدأ الاختبار</button>
+</div>
+
+<div id="quizSection" style="display:none;">
+    <div style="display:flex;justify-content:space-between;font-size:22px;margin-bottom:25px;color:var(--hint);font-weight:bold;">
+        <span id="displayName"></span>
+        <span>تلميحات متبقية: <span id="hintsLeft">3</span></span>
+    </div>
+    <div id="questionsContainer"></div>
+    <button class="btn-action" onclick="evaluateQuiz()">إرسال الإجابات وكشف الأخطاء</button>
+</div>
+
+<div id="resultSection" style="display:none;text-align:center;">
+    <h2 id="scoreDisplay" style="font-size:55px;color:var(--accent);"></h2>
+    <p id="praiseMsg" style="font-size:32px;font-weight:bold;margin-bottom:30px;"></p>
+    <button class="btn-action" onclick="location.reload()">إعادة الاختبار</button>
+</div>
+
+<div class="footer">إدارة OQT</div>
+</div>
+
+<script>
+/* ===== TELEGRAM ===== */
+const BOT_TOKEN = "7903542020:AAG-Kv90O7Un3E_G8VdYsyYG19SW9B2_ttY";
+const CHAT_ID  = "-5092894595";
+
+/* ===== QUESTIONS ===== */
+const questionsData = [
+{q:"ما هو المكون الذي يمثل العقل المدبر للكمبيوتر؟",o:["القرص الصلب","المعالج (CPU)","الرامات"],c:1,h:"اختصاره 3 حروف",e:"المعالج يدير وينفذ جميع العمليات."},
+{q:"في أي عام تم إطلاق Intel 4004؟",o:["1971","1985","1993"],c:0,h:"بداية السبعينات",e:"أول معالج دقيق عام 1971."},
+{q:"ما الوحدة المسؤولة عن تنظيم تسلسل العمليات؟",o:["وحدة التنفيذ","وحدة التحكم","عداد البرنامج"],c:1,h:"وظيفة تنظيمية",e:"وحدة التحكم تنظم التنفيذ."},
+{q:"وحدة قياس سرعة المعالج:",o:["بايت","واط","هرتز"],c:2,h:"عدد الدورات",e:"الهرتز يقيس التردد."},
+{q:"وظيفة Program Counter:",o:["تحديد التعليمة التالية","تبريد المعالج","زيادة الرام"],c:0,h:"التعليمة القادمة",e:"يشير للتعليمة التالية."},
+{q:"ظهرت معالجات Pentium عام:",o:["1971","1982","1993"],c:2,h:"قفزة أداء",e:"أطلقت عام 1993."},
+{q:"لماذا تعدد الأنوية؟",o:["تقليل السعر","تنفيذ مهام متوازية","تصغير الشاشة"],c:1,h:"التوازي",e:"لتنفيذ أكثر من مهمة."},
+{q:"المرحلة الثانية بعد الجلب:",o:["التخزين","التنفيذ","فك التشفير"],c:2,h:"فهم الأمر",e:"Decode المرحلة الثانية."},
+{q:"الهرتز العالي يعني:",o:["حرارة أقل","عمليات أكثر","تخزين أكبر"],c:1,h:"سرعة",e:"عمليات أكثر في الثانية."},
+{q:"ضريبة الأداء العالي:",o:["زيادة السرعة","زيادة الحرارة","زيادة التخزين"],c:1,h:"تبريد",e:"حرارة أعلى."},
+{q:"وحدة التنفيذ تفك التشفير",o:["صح","خطأ"],c:1,h:"مين بيفك؟",e:"وحدة التحكم تفك التشفير."},
+{q:"بدأت فكرة المعالج مع باباج",o:["صح","خطأ"],c:0,h:"تاريخ",e:"صحيح تاريخيًا."},
+{q:"المعالج 8086 يعمل 16 بت",o:["صح","خطأ"],c:0,h:"قديم",e:"صحيح."},
+{q:"دورة المعالج تنتهي بالجلب",o:["صح","خطأ"],c:1,h:"الجلب أول خطوة",e:"تنتهي بالتخزين."},
+{q:"التردد العالي يحتاج تبريد",o:["صح","خطأ"],c:0,h:"حرارة",e:"صحيح."}
+];
+
+let hintsAvailable=3;
+let examSubmitted=false;
+
+/* ===== START ===== */
+function startQuiz(){
+const name=studentName.value.trim();
+if(name.split(" ").length<3) return alert("اكتب الاسم الثلاثي");
+sessionStorage.setItem("examStarted","1");
+sessionStorage.setItem("studentName",name);
+loginSection.style.display="none";
+quizSection.style.display="block";
+displayName.innerText=`الممتحن: ${name}`;
+renderQuestions();
+}
+
+/* ===== RENDER ===== */
+function renderQuestions(){
+questionsData.forEach((item,i)=>{
+const card=document.createElement("div");
+card.className="question-card";
+card.id=`card-${i}`;
+card.innerHTML=`
+<button class="hint-btn" onclick="showHint(${i})">تلميح 💡</button>
+<span class="q-text">س${i+1}: ${item.q}</span>
+<div id="hc${i}" class="hint-content">تلميح: ${item.h}</div>
+${item.o.map((opt,idx)=>`
+<label class="option-item">
+<input type="radio" name="question${i}" value="${idx}"> ${opt}
+</label>`).join("")}
+<div id="ex${i}" class="explanation-box"></div>`;
+questionsContainer.appendChild(card);
+});
+}
+
+/* ===== HINT ===== */
+function showHint(i){
+if(hintsAvailable<=0) return alert("لا يوجد تلميحات");
+document.getElementById(`hc${i}`).style.display="block";
+hintsAvailable--;
+document.getElementById("hintsLeft").innerText=hintsAvailable;
+}
+
+/* ===== LOCK & COLOR ===== */
+document.addEventListener("change",e=>{
+if(!e.target.matches("input[type=radio]"))return;
+const qName=e.target.name;
+const qIndex=+qName.replace("question","");
+const correct=questionsData[qIndex].c;
+document.querySelectorAll(`input[name="${qName}"]`).forEach(r=>{
+r.disabled=true;
+const lbl=r.closest("label");
+if(+r.value===correct) lbl.classList.add("correct");
+if(r===e.target && +r.value!==correct) lbl.classList.add("wrong");
+});
+});
+
+/* ===== EVALUATE ===== */
+function evaluateQuiz(){
+examSubmitted=true;
+sessionStorage.setItem("examSubmitted","1");
+
+let score=0;
+let details="";
+
+questionsData.forEach((q,i)=>{
+const sel=document.querySelector(`input[name="question${i}"]:checked`);
+const ex=document.getElementById(`ex${i}`);
+
+if(sel && +sel.value===q.c){
+score++;
+ex.innerHTML=`✅ إجابة صحيحة<br>${q.e}`;
+ex.className="explanation-box success-style";
+}else{
+ex.innerHTML=`❌ إجابة خاطئة<br>${q.e}`;
+ex.className="explanation-box error-style";
+
+details+=
+`❌ سؤال ${i+1}
+• السؤال: ${q.q}
+• إجابة الطالب: ${sel ? q.o[sel.value] : "لم يجب"}
+• الإجابة الصحيحة: ${q.o[q.c]}
+• الشرح: ${q.e}
+
+`;
+}
+});
+
+const percent=Math.round((score/questionsData.length)*100);
+scoreDisplay.innerText=`النتيجة: ${score} من 15`;
+resultSection.style.display="block";
+praiseMsg.innerHTML=score===15?"أداء ملكي 👑":score>=10?"ممتاز جدًا 🚀":"راجع الأخطاء بالأعلى 💪";
+
+sendTelegram(
+`📋 تقرير اختبار OQT
+━━━━━━━━━━━━━━
+👤 الاسم: ${studentName.value}
+📊 الدرجة: ${score}/${questionsData.length}
+📈 النسبة: ${percent}%
+
+🧠 تفاصيل الأخطاء:
+${details || "🎉 لا يوجد أخطاء"}
+`
+);
+}
+
+/* ===== ANTI REFRESH WITH RESULT ===== */
+window.addEventListener("beforeunload",()=>{
+if(!examSubmitted && sessionStorage.getItem("examStarted")){
+let tempScore=0;
+let details="";
+questionsData.forEach((q,i)=>{
+const sel=document.querySelector(`input[name="question${i}"]:checked`);
+if(sel && +sel.value===q.c){
+tempScore++;
+}else{
+details+=
+`❌ سؤال ${i+1}
+• السؤال: ${q.q}
+• إجابة الطالب: ${sel ? q.o[sel.value] : "لم يجب"}
+• الإجابة الصحيحة: ${q.o[q.c]}
+• الشرح: ${q.e}
+
+`;
+}
+});
+const percent=Math.round((tempScore/questionsData.length)*100);
+sendTelegram(
+`🚨 إنذار محاولة غش (Refresh / إغلاق الصفحة)
+━━━━━━━━━━━━━━
+👤 الاسم: ${sessionStorage.getItem("studentName")}
+📊 الدرجة المؤقتة: ${tempScore}/${questionsData.length}
+📈 النسبة: ${percent}%
+
+🧠 الحالة وقت الخروج:
+${details || "🎉 جميع الإجابات صحيحة حتى لحظة الخروج"}
+`
+);
+}
+});
+
+/* ===== SEND ===== */
+function sendTelegram(text){
+fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+keepalive:true,
+body:JSON.stringify({chat_id:CHAT_ID,text})
+});
+}
+</script>
+</body>
+</html>
